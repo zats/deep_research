@@ -1,6 +1,7 @@
 import openai
 import os
 import time
+from duckduckgo_search import DDGS
 
 # ====================================================================
 # === 1. CORE LOGIC FUNCTIONS (WORKERS)                          ===
@@ -33,10 +34,16 @@ def create_research_plan(topic: str, max_retries: int = 3) -> list[str]:
             else:
                 raise # Re-raise the last exception if all retries fail
 
-def get_search_results(query: str) -> str:
-    """Helper function to simulate calling a web search API."""
+def get_search_results(query: str, max_results: int = 5) -> str:
+    """Retrieve web search results using DuckDuckGo."""
     print(f"🔎 (Searcher): Searching the web for '{query}'...")
-    return f"This is a placeholder search result for the query '{query}'."
+    with DDGS() as ddgs:
+        results = list(ddgs.text(query, max_results=max_results))
+    if not results:
+        return "No search results found."
+    return "\n".join(
+        f"{r['title']}: {r['body']} ({r['href']})" for r in results
+    )
 
 def write_draft(topic_step: str, search_results: str, max_retries: int = 3) -> str:
     """Worker 2: The Writer.

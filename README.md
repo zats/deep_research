@@ -6,6 +6,7 @@ This project is a standalone research agent that uses OpenAI's GPT-4 to generate
 
 - Python 3.8+
 - An OpenAI API key
+- Internet connection (web search uses DuckDuckGo)
 
 ## Installation
 
