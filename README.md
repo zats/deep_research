@@ -35,3 +35,10 @@ python main.py
 ```
 
 The script will prompt you for a research topic. After you enter a topic, the agent will generate a report and save it as `final_report.md` in the project directory.
+
+## Web Content Extraction
+
+- The agent fetches pages over HTTP and extracts main text using `trafilatura`, with fallbacks to `readability-lxml` and `BeautifulSoup`.
+- For JavaScript-heavy pages, the agent uses Playwright headless Chromium to render and extract content.
+- After installing dependencies, make sure to install Playwright browsers:
+  - `playwright install`

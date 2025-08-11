@@ -1,7 +1,8 @@
 import openai
 import os
 import time
-from duckduckgo_search import DDGS
+from ddgs import DDGS
+from content_fetcher import download_and_extract
 
 # ====================================================================
 # === 1. CORE LOGIC FUNCTIONS (WORKERS)                          ===
@@ -34,16 +35,53 @@ def create_research_plan(topic: str, max_retries: int = 3) -> list[str]:
             else:
                 raise # Re-raise the last exception if all retries fail
 
-def get_search_results(query: str, max_results: int = 5) -> str:
-    """Retrieve web search results using DuckDuckGo."""
+def get_search_results(query: str, max_results: int = 5, per_result_char_limit: int = 4000) -> str:
+    """Retrieve web search results and extract readable content for each page.
+
+    - Uses DuckDuckGo for search (via ddgs.DDGS).
+    - For each result, downloads the page and extracts main text.
+    - Trims extracted content to keep token usage manageable.
+    """
     print(f"🔎 (Searcher): Searching the web for '{query}'...")
     with DDGS() as ddgs:
         results = list(ddgs.text(query, max_results=max_results))
     if not results:
         return "No search results found."
-    return "\n".join(
-        f"{r['title']}: {r['body']} ({r['href']})" for r in results
-    )
+
+    blocks = []
+    for i, r in enumerate(results, start=1):
+        title = r.get("title") or ""
+        url = r.get("href") or ""
+        body = r.get("body") or ""
+
+        extracted = download_and_extract(url)
+        # Log whether we fetched actual article content; cite first 50 chars.
+        if extracted:
+            preview = extracted.strip().replace("\n", " ").replace("\r", " ")
+            ellipsis = "…" if len(preview) > 50 else ""
+            print(f"📰 (Fetcher): Extracted from {url} → \"{preview[:50]}{ellipsis}\"")
+        else:
+            fallback_preview = (body or "").strip().replace("\n", " ").replace("\r", " ")
+            ellipsis = "…" if len(fallback_preview) > 50 else ""
+            if fallback_preview:
+                print(f"🗒️ (Fetcher): No extract for {url}; using snippet → \"{fallback_preview[:50]}{ellipsis}\"")
+            else:
+                print(f"🗒️ (Fetcher): No extract or snippet for {url}.")
+        if not extracted:
+            extracted = body
+
+        if extracted and len(extracted) > per_result_char_limit:
+            extracted = extracted[: per_result_char_limit - 3] + "..."
+
+        block = (
+            f"Result {i}: {title}\n"
+            f"URL: {url}\n"
+            + (f"Snippet: {body}\n" if body else "")
+            + (f"\n{extracted}\n" if extracted else "\n")
+        )
+        blocks.append(block)
+
+    return "\n\n---\n\n".join(blocks)
 
 def write_draft(topic_step: str, search_results: str, max_retries: int = 3) -> str:
     """Worker 2: The Writer.

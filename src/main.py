@@ -1,6 +1,30 @@
 import os
 from graph import app
 
+def _assert_playwright_ready() -> None:
+    """Crash early if Playwright or its browsers are not ready.
+
+    Attempts a minimal Chromium launch to confirm that the Playwright
+    Python package is installed and that the Chromium browser binaries
+    are available. Exits the program with a clear message on failure.
+    """
+    try:
+        from playwright.sync_api import sync_playwright  # type: ignore
+    except Exception:
+        print("CRITICAL: Playwright Python package is not installed.")
+        print("Install it with: pip install playwright && playwright install chromium")
+        exit(1)
+
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            browser.close()
+    except Exception as e:
+        print("CRITICAL: Playwright is installed but Chromium is unavailable or failed to launch.")
+        print("Hint: run 'playwright install chromium' or ensure system deps are present.")
+        print(f"Details: {e}")
+        exit(1)
+
 # --- Environment Setup ---
 # A critical first step is to ensure the OpenAI API key is set.
 # The script will exit immediately if it's not found.
@@ -12,6 +36,8 @@ if "OPENAI_API_KEY" not in os.environ:
 def main():
     """The main entry point for the research agent application."""
     print("--- Welcome to Your Personal Research Agent ---")
+    # Crash early if Playwright is not fully available.
+    _assert_playwright_ready()
     user_topic = input("What would you like to research today? ")
 
     if not user_topic:

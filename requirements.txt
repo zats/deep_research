@@ -1,4 +1,10 @@
 openai
 langgraph
 Pillow
-duckduckgo-search
+httpx
+trafilatura
+readability-lxml
+beautifulsoup4
+lxml
+playwright
+ddgs
